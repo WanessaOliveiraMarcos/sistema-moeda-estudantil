@@ -1,5 +1,6 @@
 package com.exemplo.app.service;
 
+import com.exemplo.app.config.ConfiguracaoSistema;
 import com.exemplo.app.dto.EnvioMoedasForm;
 import com.exemplo.app.email.Email;
 import com.exemplo.app.exception.RegraNegocioException;
@@ -37,6 +38,11 @@ public class MoedaService {
             throw new RegraNegocioException("alunoId", "Você só pode enviar moedas a alunos das suas turmas");
         }
 
+        int limite = ConfiguracaoSistema.getInstance().getLimitePorEnvio();
+        if (form.getValor() > limite) {
+            throw new RegraNegocioException("valor", "O limite é de " + limite + " moedas por envio");
+        }
+
         professorService.saldoDoSemestre(professor);
         SaldoMoedasProfessor saldo = saldoRepository
                 .buscarParaAtualizar(professorId, SaldoMoedasProfessor.semestreAtual())
@@ -70,5 +76,28 @@ public class MoedaService {
                 """.formatted(aluno.getNome(), professor.getNome(), transacao.getValor(),
                         transacao.getMotivo(), aluno.getSaldoMoedas())));
         return transacao;
+    }
+
+    /** Operação compensatória: a transação original é mantida e as moedas fazem o caminho de volta. */
+    @Transactional
+    public void estornar(Long transacaoId) {
+        TransacaoMoedas transacao = transacaoRepository.findById(transacaoId).orElseThrow();
+        Aluno aluno = alunoRepository.buscarParaAtualizar(transacao.getAluno().getId()).orElseThrow();
+        if (aluno.getSaldoMoedas() < transacao.getValor()) {
+            throw new RegraNegocioException("valor", "Estorno não permitido: o aluno tem só "
+                    + aluno.getSaldoMoedas() + " das " + transacao.getValor() + " moedas");
+        }
+        Professor professor = transacao.getProfessor();
+        professorService.saldoDoSemestre(professor);
+        SaldoMoedasProfessor saldo = saldoRepository
+                .buscarParaAtualizar(professor.getId(), SaldoMoedasProfessor.semestreAtual())
+                .orElseThrow();
+
+        aluno.setSaldoMoedas(aluno.getSaldoMoedas() - transacao.getValor());
+        saldo.setValorFinal(saldo.getValorFinal() + transacao.getValor());
+        // envio de semestre anterior: soma também ao inicial, para "enviadas no semestre" não ficar negativo
+        if (!SaldoMoedasProfessor.semestreDe(transacao.getDataHora().toLocalDate()).equals(saldo.getSemestre())) {
+            saldo.setValorInicial(saldo.getValorInicial() + transacao.getValor());
+        }
     }
 }

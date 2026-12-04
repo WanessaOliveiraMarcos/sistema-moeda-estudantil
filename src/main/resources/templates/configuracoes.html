@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Configurações')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu('configuracoes')}"></header>
+<main>
+    <h1>Configurações</h1>
+    <p class="subtitulo">Valem para todo o sistema. Cupons já emitidos e saldos já creditados não mudam.</p>
+    <div th:replace="~{fragments/layout :: mensagens}"></div>
+
+    <form th:action="@{/configuracoes}" th:object="${configuracao}" method="post" class="formulario" novalidate>
+        <label>Moedas por professor a cada semestre
+            <input type="number" min="1" th:field="*{moedasPorSemestre}" th:errorclass="invalido">
+            <span class="erro" th:errors="*{moedasPorSemestre}"></span>
+        </label>
+        <label>Validade do cupom (dias)
+            <input type="number" min="1" th:field="*{validadeCupomDias}" th:errorclass="invalido">
+            <span class="erro" th:errors="*{validadeCupomDias}"></span>
+        </label>
+        <label>Limite de moedas por envio
+            <input type="number" min="1" th:field="*{limitePorEnvio}" th:errorclass="invalido">
+            <span class="erro" th:errors="*{limitePorEnvio}"></span>
+        </label>
+        <div class="botoes">
+            <button type="submit" class="botao">Salvar</button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

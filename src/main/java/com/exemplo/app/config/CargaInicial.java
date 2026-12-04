@@ -2,6 +2,7 @@ package com.exemplo.app.config;
 
 import com.exemplo.app.model.*;
 import com.exemplo.app.repository.*;
+import com.exemplo.app.service.ConfiguracaoService;
 import com.exemplo.app.service.ProfessorService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
@@ -31,10 +32,13 @@ public class CargaInicial implements CommandLineRunner {
     private final AdministradorRepository administradorRepository;
     private final TurmaRepository turmaRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ConfiguracaoService configuracaoService;
 
     @Override
     @Transactional
     public void run(String... args) {
+        // antes de tudo: o saldo dos professores usa o valor configurado
+        configuracaoService.carregar();
         if (instituicaoRepository.count() == 0) {
             carregarInstituicoesEProfessores();
         }

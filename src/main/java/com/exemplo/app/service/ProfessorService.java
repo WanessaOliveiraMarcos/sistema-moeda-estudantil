@@ -1,5 +1,6 @@
 package com.exemplo.app.service;
 
+import com.exemplo.app.config.ConfiguracaoSistema;
 import com.exemplo.app.dto.ProfessorResumo;
 import com.exemplo.app.model.Professor;
 import com.exemplo.app.model.SaldoMoedasProfessor;
@@ -28,7 +29,7 @@ public class ProfessorService {
 
     /**
      * Saldo do professor no semestre atual (US10). Na primeira consulta do semestre, credita
-     * 1.000 moedas somadas ao que sobrou do último semestre em que ele teve saldo.
+     * as moedas do semestre (configuráveis) somadas ao que sobrou do último semestre em que ele teve saldo.
      */
     @Transactional
     public SaldoMoedasProfessor saldoDoSemestre(Professor professor) {
@@ -41,7 +42,7 @@ public class ProfessorService {
                     SaldoMoedasProfessor saldo = new SaldoMoedasProfessor();
                     saldo.setProfessor(professor);
                     saldo.setSemestre(semestre);
-                    saldo.setValorInicial(sobra + SaldoMoedasProfessor.MOEDAS_POR_SEMESTRE);
+                    saldo.setValorInicial(sobra + ConfiguracaoSistema.getInstance().getMoedasPorSemestre());
                     saldo.setValorFinal(saldo.getValorInicial());
                     return saldoRepository.save(saldo);
                 });

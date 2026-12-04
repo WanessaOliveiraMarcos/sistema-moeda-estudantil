@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Operações')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu('operacoes')}"></header>
+<main>
+    <h1>Operações</h1>
+    <p class="subtitulo">Envios e resgates realizados. O estorno mantém a operação original e cria outra ligada a ela.</p>
+    <div th:replace="~{fragments/layout :: mensagens}"></div>
+
+    <p th:if="${#lists.isEmpty(operacoes)}">Nenhuma operação registrada.</p>
+    <div class="tabela" th:unless="${#lists.isEmpty(operacoes)}">
+        <table>
+            <thead>
+            <tr><th>Nº</th><th>Data</th><th>Tipo</th><th>Solicitante</th><th>Descrição</th><th class="num">Moedas</th><th>Situação</th><th>Original</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="o : ${operacoes}">
+                <td th:text="${o.id}"></td>
+                <td th:text="${#temporals.format(o.dataHora, 'dd/MM/yyyy HH:mm')}"></td>
+                <td th:text="${o.tipo.descricao}"></td>
+                <td th:text="${o.solicitante.nome}"></td>
+                <td th:text="${o.descricao}"></td>
+                <td class="num" th:text="${o.valor}"></td>
+                <td th:text="${o.status.descricao}"></td>
+                <td th:text="${o.original != null} ? '#' + ${o.original.id} : ''"></td>
+                <td class="acoes">
+                    <form th:if="${estornaveis.contains(o.id)}" method="post" th:action="@{/operacoes/{id}/estornar(id=${o.id})}"
+                          th:data-confirmar="|Estornar a operação #${o.id}?|">
+                        <button type="submit" class="link perigo">Estornar</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

@@ -2,6 +2,8 @@ package com.exemplo.app.controller;
 
 import com.exemplo.app.dto.VantagemForm;
 import com.exemplo.app.exception.RegraNegocioException;
+import com.exemplo.app.model.TrocaVantagem;
+import com.exemplo.app.service.ResgateService;
 import com.exemplo.app.security.UsuarioLogado;
 import com.exemplo.app.service.EmpresaParceiraService;
 import com.exemplo.app.service.VantagemService;
@@ -26,6 +28,7 @@ public class VantagemController {
 
     private final VantagemService vantagemService;
     private final EmpresaParceiraService empresaService;
+    private final ResgateService resgateService;
 
     @GetMapping
     public String listar(@AuthenticationPrincipal UsuarioLogado empresa, Model model) {
@@ -39,6 +42,19 @@ public class VantagemController {
         model.addAttribute("empresa", empresaService.buscar(empresa.getId()));
         model.addAttribute("resgates", vantagemService.listarResgates(empresa.getId()));
         return "vantagens/resgates";
+    }
+
+    @PostMapping("/resgates/confirmar")
+    public String confirmar(@AuthenticationPrincipal UsuarioLogado empresa, @RequestParam String codigo,
+                            RedirectAttributes redirect) {
+        try {
+            TrocaVantagem troca = resgateService.confirmar(empresa.getId(), codigo);
+            redirect.addFlashAttribute("mensagem", "Cupom " + troca.getCodigo() + " confirmado para "
+                    + troca.getAluno().getNome());
+        } catch (RegraNegocioException e) {
+            redirect.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/minhas-vantagens/resgates";
     }
 
     @GetMapping("/novo")

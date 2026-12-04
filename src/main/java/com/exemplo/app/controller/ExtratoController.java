@@ -1,5 +1,6 @@
 package com.exemplo.app.controller;
 
+import com.exemplo.app.config.ConfiguracaoSistema;
 import com.exemplo.app.model.Perfil;
 import com.exemplo.app.model.Professor;
 import com.exemplo.app.model.SaldoMoedasProfessor;
@@ -34,6 +35,7 @@ public class ExtratoController {
             model.addAttribute("saldo", saldoSemestre.getValorFinal());
             model.addAttribute("movimentacoes", extratoService.doProfessor(usuario.getId()));
         }
+        model.addAttribute("moedasPorSemestre", ConfiguracaoSistema.getInstance().getMoedasPorSemestre());
         return "extrato";
     }
 }

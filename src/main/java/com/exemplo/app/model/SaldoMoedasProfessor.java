@@ -13,9 +13,6 @@ import java.time.LocalDate;
 @Getter @Setter @NoArgsConstructor
 public class SaldoMoedasProfessor {
 
-    /** Crédito de cada semestre; o que sobrou do semestre anterior é somado (US10). */
-    public static final int MOEDAS_POR_SEMESTRE = 1000;
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id; 

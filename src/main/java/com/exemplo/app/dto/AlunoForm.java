@@ -36,8 +36,7 @@ public class AlunoForm {
     @NotNull(message = "Selecione o curso")
     private Long cursoId;
 
-    // obrigatória no cadastro; em branco na edição mantém a atual
-    private String senha;
+            private String senha;
 
     public static AlunoForm de(Aluno aluno) {
         AlunoForm form = new AlunoForm();

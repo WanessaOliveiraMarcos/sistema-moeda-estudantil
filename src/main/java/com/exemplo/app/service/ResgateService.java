@@ -1,8 +1,10 @@
 package com.exemplo.app.service;
 
+import com.exemplo.app.config.ConfiguracaoSistema;
 import com.exemplo.app.email.Email;
 import com.exemplo.app.exception.RegraNegocioException;
 import com.exemplo.app.model.Aluno;
+import com.exemplo.app.model.StatusResgate;
 import com.exemplo.app.model.TrocaVantagem;
 import com.exemplo.app.model.Vantagem;
 import com.exemplo.app.repository.AlunoRepository;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.SecureRandom;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /**
@@ -53,9 +56,12 @@ public class ResgateService {
         troca.setVantagem(vantagem);
         troca.setValor(vantagem.getValor());
         troca.setCodigo(novoCodigo());
+        // Solicitado -> Aguardando utilização; se algo falhar antes do commit, débito e resgate são desfeitos
+        troca.gerarCupom(ConfiguracaoSistema.getInstance().getValidadeCupomDias());
         trocaRepository.save(troca);
 
         String quando = troca.getDataHora().format(DATA);
+        String validade = troca.getDataExpiracao().format(DATA);
         eventos.publishEvent(new Email(aluno.getEmail(),
                 "Seu cupom: " + vantagem.getNome(),
                 """
@@ -67,11 +73,12 @@ public class ResgateService {
 
                 Apresente este código no atendimento da empresa para usar a vantagem.
                 Data da troca: %s
+                Válido até: %s
                 Saldo restante: %d moedas
 
                 Sistema de Moeda Estudantil
                 """.formatted(aluno.getNome(), troca.getValor(), vantagem.getNome(),
-                        vantagem.getEmpresa().getNome(), troca.getCodigo(), quando, aluno.getSaldoMoedas())));
+                        vantagem.getEmpresa().getNome(), troca.getCodigo(), quando, validade, aluno.getSaldoMoedas())));
         eventos.publishEvent(new Email(vantagem.getEmpresa().getEmail(),
                 "Novo resgate: " + vantagem.getNome() + " (" + troca.getCodigo() + ")",
                 """
@@ -88,6 +95,45 @@ public class ResgateService {
                 """.formatted(vantagem.getEmpresa().getResponsavel(), aluno.getNome(), aluno.getEmail(),
                         vantagem.getNome(), troca.getCodigo(), quando)));
         return troca;
+    }
+
+    /** A empresa informa o código apresentado pelo aluno. */
+    @Transactional
+    public TrocaVantagem confirmar(Long empresaId, String codigo) {
+        String normalizado = codigo == null ? "" : codigo.trim().toUpperCase();
+        // código de outra empresa recebe a mesma resposta de código inexistente
+        TrocaVantagem troca = trocaRepository.buscarPorCodigoParaAtualizar(normalizado)
+                .filter(t -> t.getVantagem().getEmpresa().getId().equals(empresaId))
+                .orElseThrow(() -> new RegraNegocioException("codigo", "Código não encontrado"));
+        troca.confirmar();
+        eventos.publishEvent(new ResgateEncerrado(troca.getId(), troca.getStatus()));
+        return troca;
+    }
+
+    /** Cancela e devolve as moedas. Chamado pelos comandos, que registram a operação. */
+    @Transactional
+    public TrocaVantagem cancelar(Long trocaId) {
+        TrocaVantagem troca = trocaRepository.buscarParaAtualizar(trocaId).orElseThrow();
+        troca.cancelar();
+        Aluno aluno = alunoRepository.buscarParaAtualizar(troca.getAluno().getId()).orElseThrow();
+        aluno.setSaldoMoedas(aluno.getSaldoMoedas() + troca.getValor());
+        return troca;
+    }
+
+    /** Marca como expirados os cupons vencidos. As moedas não são devolvidas. */
+    @Transactional
+    public int expirarVencidos() {
+        int expirados = 0;
+        for (Long id : trocaRepository.idsVencidos(StatusResgate.AGUARDANDO_UTILIZACAO, LocalDateTime.now())) {
+            TrocaVantagem troca = trocaRepository.buscarParaAtualizar(id).orElseThrow();
+            // pode ter sido encerrado entre a consulta e a trava
+            if (troca.getStatus() == StatusResgate.AGUARDANDO_UTILIZACAO) {
+                troca.expirar();
+                eventos.publishEvent(new ResgateEncerrado(troca.getId(), troca.getStatus()));
+                expirados++;
+            }
+        }
+        return expirados;
     }
 
     // formato MOE-XXXX-XXXX

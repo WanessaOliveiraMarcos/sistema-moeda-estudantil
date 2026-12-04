@@ -27,7 +27,6 @@ public class EmpresaParceiraForm {
     @NotBlank(message = "Informe o endereço")
     private String endereco;
 
-    // obrigatória no cadastro; em branco na edição mantém a atual
     private String senha;
 
     public static EmpresaParceiraForm de(EmpresaParceira empresa) {

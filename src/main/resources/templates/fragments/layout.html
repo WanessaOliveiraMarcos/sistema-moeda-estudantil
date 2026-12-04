@@ -17,6 +17,8 @@
             <a th:href="@{/professores}" th:classappend="${ativo == 'professores'} ? 'ativo'">Professores</a>
             <a th:href="@{/alunos}" th:classappend="${ativo == 'alunos'} ? 'ativo'">Alunos</a>
             <a th:href="@{/empresas}" th:classappend="${ativo == 'empresas'} ? 'ativo'">Empresas parceiras</a>
+            <a th:href="@{/operacoes}" th:classappend="${ativo == 'operacoes'} ? 'ativo'">Operações</a>
+            <a th:href="@{/configuracoes}" th:classappend="${ativo == 'configuracoes'} ? 'ativo'">Configurações</a>
         </th:block>
         <th:block th:if="${perfil == 'ALUNO'}">
             <a th:href="@{/vantagens}" th:classappend="${ativo == 'vantagens'} ? 'ativo'">Vantagens</a>

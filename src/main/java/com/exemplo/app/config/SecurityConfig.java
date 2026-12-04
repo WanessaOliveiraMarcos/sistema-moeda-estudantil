@@ -36,6 +36,9 @@ public class SecurityConfig {
                         .requestMatchers("/minhas-vantagens/**").hasRole("EMPRESA")
                         // admin: cadastra instituições com seus professores e visualiza professores e empresas
                         .requestMatchers("/instituicoes/**", "/professores", "/empresas").hasRole("ADMIN")
+                        // aluno cancela o próprio resgate; configurações e histórico/estorno são do admin
+                        .requestMatchers(HttpMethod.POST, "/resgates/*/cancelar").hasRole("ALUNO")
+                        .requestMatchers("/configuracoes", "/operacoes/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .formLogin(form -> form
                         .loginPage("/login")

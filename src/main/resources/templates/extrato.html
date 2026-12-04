@@ -25,13 +25,13 @@
             </div>
         </th:block>
     </div>
-    <p class="subtitulo" th:if="${perfil == 'PROFESSOR'}">A cada semestre você recebe 1.000 moedas, somadas ao que sobrou.</p>
+    <p class="subtitulo" th:if="${perfil == 'PROFESSOR'}">A cada semestre você recebe <span th:text="${#numbers.formatInteger(moedasPorSemestre, 1, 'POINT')}"></span> moedas, somadas ao que sobrou.</p>
 
     <p th:if="${#lists.isEmpty(movimentacoes)}" th:text="${saldoSemestre} ? 'Você ainda não enviou moedas.' : 'Nenhuma movimentação ainda.'"></p>
     <div class="tabela" th:unless="${#lists.isEmpty(movimentacoes)}">
         <table>
             <thead>
-            <tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Detalhe</th><th>Código</th><th class="num">Moedas</th></tr>
+            <tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Detalhe</th><th>Código</th><th>Situação</th><th class="num">Moedas</th></tr>
             </thead>
             <tbody>
             <tr th:each="m : ${movimentacoes}">
@@ -40,6 +40,13 @@
                 <td th:text="${m.descricao}"></td>
                 <td class="detalhe" th:text="${m.detalhe}"></td>
                 <td><code th:if="${m.codigo}" th:text="${m.codigo}"></code></td>
+                <td>
+                    <span th:text="${m.situacao}"></span>
+                    <form th:if="${m.cancelavelId}" method="post" th:action="@{/resgates/{id}/cancelar(id=${m.cancelavelId})}"
+                          data-confirmar="Cancelar este resgate e receber as moedas de volta?">
+                        <button type="submit" class="link perigo">Cancelar</button>
+                    </form>
+                </td>
                 <td class="num" th:classappend="${m.valor > 0} ? 'entrada' : 'saida'"
                     th:text="(${m.valor > 0} ? '+' : '') + ${m.valor}"></td>
             </tr>

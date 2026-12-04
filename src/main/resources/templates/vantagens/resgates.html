@@ -6,13 +6,19 @@
 <main>
     <h1>Alunos que compraram</h1>
     <p class="subtitulo">Alunos que trocaram moedas pelas vantagens de <strong th:text="${empresa.nome}"></strong>.
-        Confira o código no atendimento presencial.</p>
+        Confirme o código no atendimento presencial.</p>
+    <div th:replace="~{fragments/layout :: mensagens}"></div>
+
+    <form class="filtros" method="post" th:action="@{/minhas-vantagens/resgates/confirmar}">
+        <input type="search" name="codigo" required placeholder="MOE-XXXX-XXXX" aria-label="Código do cupom">
+        <button type="submit" class="botao">Confirmar uso</button>
+    </form>
 
     <p th:if="${#lists.isEmpty(resgates)}">Nenhum aluno comprou suas vantagens ainda.</p>
     <div class="tabela" th:unless="${#lists.isEmpty(resgates)}">
         <table>
             <thead>
-            <tr><th>Aluno</th><th>E-mail</th><th>Curso</th><th>Vantagem</th><th class="num">Moedas</th><th>Data</th><th>Código</th></tr>
+            <tr><th>Aluno</th><th>E-mail</th><th>Curso</th><th>Vantagem</th><th class="num">Moedas</th><th>Data</th><th>Código</th><th>Situação</th><th>Válido até</th></tr>
             </thead>
             <tbody>
             <tr th:each="r : ${resgates}">
@@ -23,6 +29,8 @@
                 <td class="num" th:text="${r.valor}"></td>
                 <td th:text="${#temporals.format(r.dataHora, 'dd/MM/yyyy HH:mm')}"></td>
                 <td><code th:text="${r.codigo}"></code></td>
+                <td th:text="${r.status.descricao}"></td>
+                <td th:text="${r.dataExpiracao != null} ? ${#temporals.format(r.dataExpiracao, 'dd/MM/yyyy')} : '-'"></td>
             </tr>
             </tbody>
         </table>

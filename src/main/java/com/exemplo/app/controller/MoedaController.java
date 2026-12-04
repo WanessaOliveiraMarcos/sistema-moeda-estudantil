@@ -1,5 +1,7 @@
 package com.exemplo.app.controller;
 
+import com.exemplo.app.command.EnviarMoedasCommand;
+import com.exemplo.app.command.OperacaoInvoker;
 import com.exemplo.app.dto.EnvioMoedasForm;
 import com.exemplo.app.exception.RegraNegocioException;
 import com.exemplo.app.model.Professor;
@@ -23,6 +25,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class MoedaController {
 
     private final MoedaService moedaService;
+    private final OperacaoInvoker invoker;
     private final ProfessorService professorService;
     private final AlunoService alunoService;
 
@@ -43,7 +46,8 @@ public class MoedaController {
         }
         TransacaoMoedas transacao;
         try {
-            transacao = moedaService.enviar(usuario.getId(), form);
+            transacao = invoker.executar(new EnviarMoedasCommand(moedaService, usuario.getId(), form),
+                    usuario.getId());
         } catch (RegraNegocioException e) {
             result.rejectValue(e.getCampo(), "regra", e.getMessage());
             return formulario(usuario, model);
